@@ -15,7 +15,6 @@ const PAGES = [
   "/numerologia",
   "/sinastria",
   "/recursos",
-  "/venus-retrogrado",
   "/pluton-acuario",
   "/luna-nueva-sagitario",
   ...RESOURCES.map((r) => `/recursos/${r.slug}`),
