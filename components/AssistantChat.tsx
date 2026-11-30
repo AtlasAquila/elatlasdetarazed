@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { EVENTO_VENUS, VENUS_PREGUNTA } from "@/lib/venus-retrogrado";
+import type { EventoAlshain } from "@/lib/eventos-alshain";
 import { ReportContent } from "./ReportContent";
 import { RichText } from "./RichText";
 
@@ -19,13 +19,13 @@ type Props = {
   /** Dentro de la app no se ofrece Premium. */
   inApp?: boolean;
   enabled: boolean;
-  /** Llega desde la guía de Venus retrógrado: se destaca la pregunta sugerida. */
-  suggestVenus?: boolean;
+  /** Llega desde la guía de una campaña (Venus retrógrado, Luna nueva en Sagitario): se destaca su pregunta. */
+  sugerencia?: EventoAlshain;
 };
 
 const SUGGESTIONS = ["¿Qué dice mi carta sobre mi forma de amar?", "¿Cuál es mi mayor talento según mi carta?", "¿Qué significa mi Luna para mi vida emocional?", "¿Hacia qué vocación apunta mi Medio Cielo?"];
 
-export function AssistantChat({ chartId, chartName, initial, remaining: initialRemaining, isPremium, freeLimit = 3, inApp = false, enabled, suggestVenus = false }: Props) {
+export function AssistantChat({ chartId, chartName, initial, remaining: initialRemaining, isPremium, freeLimit = 3, inApp = false, enabled, sugerencia }: Props) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export function AssistantChat({ chartId, chartName, initial, remaining: initialR
   };
 
   const outOfQuestions = remaining <= 0;
-  const showVenus = suggestVenus && enabled && !outOfQuestions && !messages.some((m) => m.content === VENUS_PREGUNTA);
+  const showSugerencia = !!sugerencia && enabled && !outOfQuestions && !messages.some((m) => m.content === sugerencia.pregunta);
 
   return (
     <div className="chat">
@@ -106,11 +106,11 @@ export function AssistantChat({ chartId, chartName, initial, remaining: initialR
         <div ref={endRef} />
       </div>
 
-      {showVenus && (
+      {showSugerencia && sugerencia && (
         <div className="chat-suggest">
-          <p className="small muted">Viene de la guía de Venus retrógrado. Una pregunta para empezar:</p>
-          <button type="button" className="btn btn-primary" onClick={() => send(VENUS_PREGUNTA, EVENTO_VENUS)} disabled={busy}>
-            {VENUS_PREGUNTA}
+          <p className="small muted">Vienes de {sugerencia.guia}. Una pregunta para empezar:</p>
+          <button type="button" className="btn btn-primary" onClick={() => send(sugerencia.pregunta, sugerencia.evento)} disabled={busy}>
+            {sugerencia.pregunta}
           </button>
         </div>
       )}

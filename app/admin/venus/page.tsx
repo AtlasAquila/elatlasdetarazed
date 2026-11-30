@@ -33,6 +33,8 @@ export default async function AdminVenusPage() {
   const { data } = await supabase
     .from("venus_guia")
     .select("id, created_at, nombre, email, birth_date, birth_time, place_name, ascendente, casa_luna_nueva")
+    // La tabla guarda también la guía de la Luna nueva en Sagitario (/admin/luna-nueva).
+    .eq("campana", "venus-retrogrado-2026")
     .order("created_at", { ascending: false });
   const peticiones = (data as Peticion[] | null) ?? [];
 

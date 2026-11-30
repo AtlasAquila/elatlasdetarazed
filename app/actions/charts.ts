@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isValidTimeZone } from "@/lib/engine/time";
 import { FREE_CHART_LIMIT, PREMIUM_CHART_LIMIT } from "@/lib/charts";
+import { eventoPorOrigen } from "@/lib/eventos-alshain";
 import { createClient } from "@/lib/supabase/server";
 
 export type ChartFormState = { error?: string };
@@ -70,8 +71,9 @@ export async function createChart(_prev: ChartFormState, formData: FormData): Pr
   if (error || !data) return { error: "No se ha podido guardar la carta. Inténtalo de nuevo." };
 
   revalidatePath("/carta");
-  // Quien llega desde la guía de Venus retrógrado pasa directo a Alshain, con la pregunta sugerida.
-  redirect(origen === "venus" ? `/carta/${data.id}/asistente?pregunta=venus` : `/carta/${data.id}`);
+  // Quien llega desde la guía de una campaña (Venus retrógrado, Luna nueva en Sagitario) pasa directo a Alshain, con su pregunta sugerida.
+  const evento = eventoPorOrigen(origen);
+  redirect(evento ? `/carta/${data.id}/asistente?pregunta=${evento.origen}` : `/carta/${data.id}`);
 }
 
 export async function deleteChart(formData: FormData) {

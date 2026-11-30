@@ -6,6 +6,7 @@ import { isAppRequest } from "@/lib/app-mode";
 import { WEB_FREE_QUESTIONS, effectiveQuestionStatus, type QuestionStatus } from "@/lib/assistant-limit";
 import { aiConfigured } from "@/lib/ai/anthropic";
 import { birthSummary, getMyChart } from "@/lib/charts";
+import { eventoPorOrigen } from "@/lib/eventos-alshain";
 import { createClient, getSession } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Asistente astrológico" };
@@ -15,8 +16,10 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ pregunta
 export default async function AsistentePage({ params, searchParams }: Props) {
   const { id } = await params;
   const { pregunta } = await searchParams;
+  // Quien llega desde la guía de una campaña ve su pregunta sugerida (`?pregunta=venus`, `?pregunta=luna-sagitario`).
+  const sugerencia = eventoPorOrigen(pregunta);
   const session = await getSession();
-  if (!session) redirect(`/entrar?siguiente=${encodeURIComponent(`/carta/${id}/asistente${pregunta === "venus" ? "?pregunta=venus" : ""}`)}`);
+  if (!session) redirect(`/entrar?siguiente=${encodeURIComponent(`/carta/${id}/asistente${sugerencia ? `?pregunta=${sugerencia.origen}` : ""}`)}`);
   const row = await getMyChart(id);
   if (!row) notFound();
 
@@ -50,7 +53,7 @@ export default async function AsistentePage({ params, searchParams }: Props) {
         </p>
         <h1>Pregunta a Alshain</h1>
         <p className="muted">{birthSummary(row)}</p>
-        <AssistantChat chartId={id} chartName={row.name} initial={messages} remaining={remaining} isPremium={isPremium} freeLimit={freeLimit} inApp={inApp} enabled={aiConfigured()} suggestVenus={pregunta === "venus"} />
+        <AssistantChat chartId={id} chartName={row.name} initial={messages} remaining={remaining} isPremium={isPremium} freeLimit={freeLimit} inApp={inApp} enabled={aiConfigured()} sugerencia={sugerencia} />
       </div>
     </section>
   );

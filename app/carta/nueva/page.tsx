@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChartForm } from "@/components/ChartForm";
 import { FREE_CHART_LIMIT, listMyCharts } from "@/lib/charts";
+import { eventoPorOrigen } from "@/lib/eventos-alshain";
 import { getSession } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Nueva carta" };
@@ -11,9 +12,11 @@ type Props = { searchParams: Promise<{ origen?: string }> };
 
 export default async function NuevaCartaPage({ searchParams }: Props) {
   const { origen: origenParam } = await searchParams;
-  const origen = origenParam === "venus" ? "venus" : undefined;
+  // Quien llega desde la guía de una campaña pasa después a Alshain con su pregunta sugerida.
+  const evento = eventoPorOrigen(origenParam);
+  const origen = evento?.origen;
   const session = await getSession();
-  if (!session) redirect(`/entrar?siguiente=${encodeURIComponent(origen ? "/carta/nueva?origen=venus" : "/carta/nueva")}`);
+  if (!session) redirect(`/entrar?siguiente=${encodeURIComponent(origen ? `/carta/nueva?origen=${origen}` : "/carta/nueva")}`);
   const charts = await listMyCharts();
   const hasSelf = charts.some((c) => c.is_self);
   const existing = charts.find((c) => c.is_self) ?? charts[0];
@@ -29,13 +32,13 @@ export default async function NuevaCartaPage({ searchParams }: Props) {
         </p>
         <h1>Tus datos de nacimiento</h1>
         <p className="lead">Con la fecha, la hora y el lugar exactos calculamos el cielo tal como era en ese instante.</p>
-        {origen && (
+        {evento && (
           <p className="notice" style={{ marginTop: 24 }}>
-            Vienes de la guía de Venus retrógrado. Al guardar tu carta, Alshain te propondrá preguntar cómo afecta la Luna Nueva con Venus retrógrado en Escorpio a tu carta.
+            Vienes de {evento.guia}. Al guardar tu carta, Alshain te propondrá preguntar {evento.tema}.
             {existing && (
               <>
                 {" "}
-                Si prefieres usar una carta que ya tienes, <Link href={`/carta/${existing.id}/asistente?pregunta=venus`}>pregúntale a Alshain desde la carta de {existing.name}</Link>.
+                Si prefieres usar una carta que ya tienes, <Link href={`/carta/${existing.id}/asistente?pregunta=${evento.origen}`}>pregúntale a Alshain desde la carta de {existing.name}</Link>.
               </>
             )}
           </p>
