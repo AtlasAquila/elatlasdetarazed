@@ -1,6 +1,8 @@
 /**
  * Guía personal de la campaña «Venus retrógrado»: se construye con la carta natal de quien la pide
  * y se muestra en pantalla y por correo. Los textos están en lib/venus-guia-textos.ts.
+ * La página pública (/venus-retrogrado) se retiró el 30-11-2026. Este archivo sigue porque lo usan Alshain
+ * (lib/venus-evento.ts), /admin/venus y la guía de la Luna nueva (ROMAN, grados, posicion, casasDelRecorrido).
  */
 
 import { angleDiff, houseOf } from "@/lib/engine";
