@@ -57,6 +57,9 @@ export default async function AdminPage() {
           <Link href="/admin/pluton" className="btn btn-ghost">
             Guía de Plutón
           </Link>
+          <Link href="/admin/luna-nueva" className="btn btn-ghost">
+            Guía de la Luna nueva
+          </Link>
           <Link href="/admin/venus" className="btn btn-ghost">
             Guía de Venus
           </Link>

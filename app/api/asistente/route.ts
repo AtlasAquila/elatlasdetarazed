@@ -1,13 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AiError, MODELS, aiConfigured, complete, streamText, type AiMessage } from "@/lib/ai/anthropic";
-import { SUMMARY_PROMPT, assistantSystemPrompt } from "@/lib/ai/prompts";
+import { SUMMARY_PROMPT, assistantSystemPrompt, type EventoPrompt } from "@/lib/ai/prompts";
 import { CHART_COLUMNS, birthSummary, chartFromRow, type ChartRow } from "@/lib/charts";
 import { chartFactsText } from "@/lib/engine/analysis";
+import type { Chart } from "@/lib/engine/types";
 import { isAppRequest } from "@/lib/app-mode";
 import { WEB_FREE_QUESTIONS, effectiveQuestionStatus, type QuestionStatus } from "@/lib/assistant-limit";
+import { eventoActivo } from "@/lib/eventos-alshain";
+import { EVENTO_LUNA_SAGITARIO } from "@/lib/luna-nueva-sagitario";
+import { lunaEventFactsText } from "@/lib/luna-nueva-sagitario-evento";
 import { createClient } from "@/lib/supabase/server";
 import { venusEventFactsText } from "@/lib/venus-evento";
-import { EVENTO_VENUS, VENUS_PREGUNTA } from "@/lib/venus-retrogrado";
+import { EVENTO_VENUS } from "@/lib/venus-retrogrado";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,6 +19,22 @@ export const maxDuration = 60;
 /** A partir de cuántos mensajes sin resumir se condensa la parte antigua de la conversación. */
 const SUMMARIZE_AFTER = 30;
 const KEEP_RECENT = 12;
+
+/** Lo que recibe Alshain de cada evento de campaña (ver lib/eventos-alshain.ts). */
+const EVENTOS: Record<string, (chart: Chart) => EventoPrompt> = {
+  [EVENTO_VENUS]: (chart) => ({
+    nombre: "Luna Nueva con Venus retrógrado",
+    datos: venusEventFactsText(chart),
+    enfoque:
+      "En la lectura de este evento incluye siempre la oposición de Marte con Plutón, que forma con Venus retrógrado una T-cuadrada (Venus en el vértice): cuéntala como una sola historia con la casa de Marte, la de Plutón y la de Venus de esta persona.",
+  }),
+  [EVENTO_LUNA_SAGITARIO]: (chart) => ({
+    nombre: "Luna nueva en Sagitario",
+    datos: lunaEventFactsText(chart),
+    enfoque:
+      "En la lectura de este evento cuenta una sola historia con un hilo, el sentido (hacia dónde va esta persona, en qué cree, qué se le ha quedado pequeño): la casa de la Luna nueva y la de Júpiter, su regente, que se detiene retrógrado el 13/12 y retrocede hasta abril. Usa los demás planetas (las estaciones de Saturno y Neptuno, la T-cuadrada de Mercurio, Marte y Urano, la cuadratura de Venus y Plutón, Quirón) solo como contexto, y solo si tocan esta carta por casa o por grado.",
+  }),
+};
 
 export async function POST(request: NextRequest) {
   const { chartId, message, evento } = (await request.json().catch(() => ({}))) as { chartId?: string; message?: string; evento?: string };
@@ -64,10 +84,10 @@ export async function POST(request: NextRequest) {
 
   const chart = chartFromRow(chartRow);
   const facts = chartFactsText(chart, chartRow.name, birthSummary(chartRow));
-  // El evento de la campaña Venus retrógrado se activa al llegar desde la guía y se mantiene
-  // mientras la conversación conserve la pregunta sugerida.
-  const conEvento = evento === EVENTO_VENUS || (history ?? []).some((m) => m.role === "user" && m.content === VENUS_PREGUNTA);
-  const system = assistantSystemPrompt(facts, reading, conv.summary, conEvento ? venusEventFactsText(chart) : null);
+  // El evento de una campaña (Venus retrógrado, Luna nueva en Sagitario) se activa al llegar desde su guía
+  // y se mantiene mientras la conversación conserve la pregunta sugerida.
+  const activo = eventoActivo(evento, history ?? []);
+  const system = assistantSystemPrompt(facts, reading, conv.summary, activo ? EVENTOS[activo.evento](chart) : null);
   const messages: AiMessage[] = [...(history ?? []).map((m) => ({ role: m.role as "user" | "assistant", content: m.content })), { role: "user", content: question }];
 
   const encoder = new TextEncoder();
