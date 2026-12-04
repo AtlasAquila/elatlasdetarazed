@@ -23,7 +23,7 @@ export default async function ClimaAstralPage() {
         <h1 style={{ color: "var(--oro)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Clima astral</h1>
 
         {today && (
-          <details className="rueda-desplegable" open>
+          <details className="rueda-desplegable">
             <summary>Clima de hoy</summary>
             <div className="rueda-desplegable-cuerpo">
               <ClimaDiaCard reading={today} />

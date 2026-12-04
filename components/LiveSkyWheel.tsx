@@ -27,23 +27,21 @@ type Astro = {
   id: BodyId;
   name: string;
   color: string;
-  /** Palabras clave que acompañan al nombre en la ficha. */
-  clave: string;
 };
 
 const ASTROS: Astro[] = [
-  { id: "sun", name: "Sol", color: "#ffc56b", clave: "Identidad y vitalidad" },
-  { id: "moon", name: "Luna", color: "#e9eef7", clave: "Emoción y necesidades" },
-  { id: "mercury", name: "Mercurio", color: "#b9c2cf", clave: "Mente y palabra" },
-  { id: "venus", name: "Venus", color: "#f3d9b0", clave: "Afecto y valor" },
-  { id: "mars", name: "Marte", color: "#ff6b57", clave: "Impulso y deseo" },
-  { id: "jupiter", name: "Júpiter", color: "#e0b48a", clave: "Expansión y sentido" },
-  { id: "saturn", name: "Saturno", color: "#d8c27a", clave: "Límite y madurez" },
-  { id: "uranus", name: "Urano", color: "#7fe3e0", clave: "Cambio y ruptura" },
-  { id: "neptune", name: "Neptuno", color: "#6f9bff", clave: "Sueño y disolución" },
-  { id: "pluto", name: "Plutón", color: "#c79bd8", clave: "Transformación profunda" },
-  { id: "chiron", name: "Quirón", color: "#8fd9a8", clave: "Herida y aprendizaje" },
-  { id: "meanLilith", name: "Lilith", color: "#b9a2e8", clave: "Lo indómito y lo negado" },
+  { id: "sun", name: "Sol", color: "#ffc56b" },
+  { id: "moon", name: "Luna", color: "#e9eef7" },
+  { id: "mercury", name: "Mercurio", color: "#b9c2cf" },
+  { id: "venus", name: "Venus", color: "#f3d9b0" },
+  { id: "mars", name: "Marte", color: "#ff6b57" },
+  { id: "jupiter", name: "Júpiter", color: "#e0b48a" },
+  { id: "saturn", name: "Saturno", color: "#d8c27a" },
+  { id: "uranus", name: "Urano", color: "#7fe3e0" },
+  { id: "neptune", name: "Neptuno", color: "#6f9bff" },
+  { id: "pluto", name: "Plutón", color: "#c79bd8" },
+  { id: "chiron", name: "Quirón", color: "#8fd9a8" },
+  { id: "meanLilith", name: "Lilith", color: "#b9a2e8" },
 ];
 
 const SPEEDS = [
@@ -518,6 +516,11 @@ export function LiveSkyWheel() {
                 {fase} · {iluminada} %
               </span>
             </span>
+            {canFullscreen && (
+              <button type="button" className="orbita-paso" onClick={toggleFullscreen}>
+                {isFullscreen ? "Cerrar" : "Pantalla completa"}
+              </button>
+            )}
           </div>
 
           <div ref={escenaRef} className="orbita-escena" role="group" aria-label="Rueda zodiacal: cada astro en el grado del signo donde está">
@@ -703,7 +706,6 @@ export function LiveSkyWheel() {
               </span>
               <div className="orbita-ficha-nombre">
                 <h3>{elegido.name}</h3>
-                <p>{elegido.clave}</p>
               </div>
               <div className="orbita-ficha-dato">
                 <span className="orbita-pos">{elegido.pos}</span>
@@ -744,11 +746,6 @@ export function LiveSkyWheel() {
                 {opciones}
               </select>
             </label>
-            {canFullscreen && (
-              <button type="button" className="orbita-paso" onClick={toggleFullscreen}>
-                {isFullscreen ? "Cerrar" : "Pantalla completa"}
-              </button>
-            )}
           </div>
 
           <p className="orbita-nota">Cada astro está en el grado del signo donde se ve ahora desde la Tierra, y las líneas del centro son los aspectos entre ellos. Toca un astro para ver su posición y sus aspectos.</p>
