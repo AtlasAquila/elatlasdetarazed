@@ -782,6 +782,7 @@ td .sym { color: var(--oro); font-size: 22px; font-variant-emoji: text; }
 .orbita-latido { width: 8px; height: 8px; border-radius: 50%; background: var(--o-senal); animation: orbita-latido 1.6s ease-in-out infinite; }
 .orbita-latido[data-modo="sim"] { background: var(--o-azul); animation: none; }
 .orbita-luna { display: inline-flex; align-items: center; gap: 8px; }
+.orbita-cabecera .orbita-paso { margin-left: auto; min-height: 30px; }
 .orbita-luna svg { flex: none; width: 18px; height: 18px; display: block; }
 
 .orbita-escena { position: relative; width: 100%; max-width: 560px; margin: 14px auto 0; aspect-ratio: 1 / 1; container-type: inline-size; background: radial-gradient(closest-side, rgba(111, 155, 255, 0.1), rgba(111, 155, 255, 0) 72%); }
