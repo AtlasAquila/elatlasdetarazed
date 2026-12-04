@@ -745,6 +745,125 @@ td .sym { color: var(--oro); font-size: 22px; font-variant-emoji: text; }
   .rueda-desplegable-cuerpo { padding: 0 12px 16px; }
 }
 
+/* ── Clima astral: el cielo en directo (instrumento orbital) ───────────────
+   Un panel con su propio aspecto, como la pantalla de un instrumento: fondo casi negro,
+   líneas finas, letra de máquina para los datos y el ámbar como única señal. */
+.orbita {
+  --o-fondo: #05070c;
+  --o-tinta: #e9eef7;
+  --o-tenue: #9aa4b6;
+  --o-senal: #ffc56b;
+  --o-retro: #ff8a7a;
+  --o-azul: #6f9bff;
+  --o-linea: rgba(233, 238, 247, 0.14);
+  --o-borde: rgba(233, 238, 247, 0.2);
+  --o-mono: var(--font-orbita-mono), ui-monospace, Consolas, monospace;
+  padding: 20px;
+  border: 1px solid var(--o-linea);
+  border-radius: 14px;
+  background-color: var(--o-fondo);
+  background-image: radial-gradient(rgba(233, 238, 247, 0.07) 1px, rgba(233, 238, 247, 0) 1px);
+  background-size: 28px 28px;
+  color: var(--o-tinta);
+  font-family: var(--font-orbita-texto), system-ui, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.orbita :focus-visible { outline-color: var(--o-senal); }
+:where(.orbita) button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+:where(.orbita) p, :where(.orbita) h3 { margin: 0; }
+.orbita-marco { width: 100%; margin: 0 auto; }
+.orbita-col { min-width: 0; }
+.orbita-rotulo { font-family: var(--o-mono); font-size: 11px; font-weight: 400; letter-spacing: 0.12em; line-height: 1.5; text-transform: uppercase; color: var(--o-tenue); }
+.orbita-claro { color: var(--o-tinta); }
+
+.orbita-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+.orbita-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.orbita-latido { width: 8px; height: 8px; border-radius: 50%; background: var(--o-senal); animation: orbita-latido 1.6s ease-in-out infinite; }
+.orbita-latido[data-modo="sim"] { background: var(--o-azul); animation: none; }
+.orbita-luna { display: inline-flex; align-items: center; gap: 8px; }
+.orbita-luna svg { flex: none; width: 18px; height: 18px; display: block; }
+
+.orbita-escena { position: relative; width: 100%; max-width: 500px; margin: 14px auto 0; aspect-ratio: 1 / 1; container-type: inline-size; background: radial-gradient(closest-side, rgba(111, 155, 255, 0.1), rgba(111, 155, 255, 0) 72%); }
+.orbita-escena > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; display: block; }
+.orbita-giro { transform-box: fill-box; transform-origin: center; animation: orbita-giro 240s linear infinite; }
+.orbita-astro { position: absolute; width: 36px; height: 36px; width: clamp(28px, 8cqw, 44px); height: clamp(28px, 8cqw, 44px); padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
+.orbita-astro[aria-pressed="true"] { z-index: 1; }
+.orbita-punto { flex: none; display: block; width: calc(var(--t) * 5px); height: calc(var(--t) * 5px); width: clamp(calc(var(--t) * 3.6px), calc(var(--t) * 1cqw), calc(var(--t) * 6px)); height: clamp(calc(var(--t) * 3.6px), calc(var(--t) * 1cqw), calc(var(--t) * 6px)); border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); transition: transform 0.15s; }
+.orbita-punto[data-hueco] { background: var(--o-fondo); border: 1.5px solid var(--c); }
+svg.orbita-punto { background: transparent; }
+.orbita-astro:hover .orbita-punto { transform: scale(1.3); }
+.orbita-astro[aria-pressed="true"] .orbita-punto { box-shadow: 0 0 0 5px rgba(255, 197, 107, 0.25), 0 0 26px 4px var(--c); }
+.orbita-glifo { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--dx) * 14px), calc(-50% + var(--dy) * 14px)); font-size: 13px; line-height: 1; color: #c9d1de; text-shadow: 0 0 5px var(--o-fondo), 0 0 5px var(--o-fondo); pointer-events: none; }
+@supports (width: 1cqw) {
+  .orbita-glifo { transform: translate(calc(-50% + var(--dx) * 3.1cqw), calc(-50% + var(--dy) * 3.1cqw)); font-size: clamp(10px, 2.7cqw, 14px); }
+}
+.orbita-astro[aria-pressed="true"] .orbita-glifo { color: var(--o-senal); }
+
+.orbita-astros { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+.orbita-chip { position: relative; height: 44px; padding: 0; border: 1px solid var(--o-borde); background: transparent; color: var(--c); font-size: 18px; line-height: 1; transition: background 0.15s, border-color 0.15s; }
+.orbita-chip:hover { border-color: rgba(233, 238, 247, 0.5); }
+.orbita-chip[aria-pressed="true"] { border-color: var(--o-senal); background: rgba(255, 197, 107, 0.12); }
+.orbita-chip-retro { position: absolute; right: 3px; top: 3px; font-family: var(--o-mono); font-size: 9px; line-height: 1; color: var(--o-retro); }
+
+.orbita-tiempo { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.orbita-tiempo input[type="range"] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--o-senal); cursor: pointer; }
+.orbita-play { flex: none; width: 48px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--o-senal); background: transparent; color: var(--o-senal); }
+.orbita-play svg { width: 16px; height: 16px; display: block; }
+.orbita-play:hover, .orbita-ahora:hover { background: rgba(255, 197, 107, 0.12); }
+.orbita-ahora { flex: none; height: 48px; padding: 0 14px; border: 1px solid var(--o-senal); background: transparent; color: var(--o-senal); font-family: var(--o-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+.orbita-ahora[data-vivo="true"] { border-color: var(--o-borde); color: #7a8496; }
+.orbita-pasos { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.orbita-paso { min-height: 36px; padding: 0 12px; border: 1px solid var(--o-borde); background: transparent; color: var(--o-tinta); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.orbita-paso:hover, .orbita-vel:hover { border-color: rgba(233, 238, 247, 0.5); }
+.orbita-velocidades { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
+.orbita-velocidades > div { flex: 1 1 280px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.orbita-vel { min-height: 34px; padding: 0 2px; border: 1px solid var(--o-borde); background: transparent; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.orbita-vel[aria-pressed="true"] { border-color: var(--o-senal); background: rgba(255, 197, 107, 0.1); color: var(--o-senal); }
+
+.orbita-ficha { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; padding: 16px 18px 18px; border: 1px solid var(--o-linea); background: rgba(8, 11, 18, 0.88); }
+.orbita-ficha-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.orbita-ficha-glifo { flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--c); border-radius: 50%; color: var(--c); font-size: 26px; line-height: 1; }
+.orbita-ficha-nombre { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.orbita-ficha-nombre h3 { font-family: var(--font-orbita-titulo), "Segoe UI", system-ui, sans-serif; font-size: 19px; font-weight: 400; line-height: 1.25; letter-spacing: 0; }
+.orbita-ficha-nombre p { font-size: 15px; line-height: 1.35; color: var(--o-tenue); }
+.orbita-ficha-dato { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; text-align: right; }
+.orbita-pos { font-family: var(--o-mono); font-size: 20px; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orbita-ficha-dato .orbita-rotulo[data-retro] { color: var(--o-retro); }
+.orbita-aspectos { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--o-linea); }
+.orbita-aspectos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.orbita-aspectos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 15px; line-height: 1.4; }
+.orbita-aspectos li > .glyph-font { flex: none; width: 18px; text-align: center; }
+.orbita-orbe { margin-left: auto; font-family: var(--o-mono); font-size: 12px; color: var(--o-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orbita-sin { font-size: 15px; color: var(--o-tenue); }
+
+.orbita-ajustes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; }
+.orbita-ajustes label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.orbita-ajustes select { max-width: 220px; height: 36px; padding: 0 8px; border: 1px solid var(--o-borde); border-radius: 0; background: #080b12; color: var(--o-tinta); font-family: var(--o-mono); font-size: 12px; }
+.orbita-nota { margin-top: 14px; font-size: 14px; line-height: 1.55; color: var(--o-tenue); }
+
+.orbita[data-pantalla="completa"] { min-height: 100vh; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 0; }
+.orbita[data-pantalla="completa"] .orbita-marco { max-width: 600px; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  .orbita[data-pantalla="completa"] .orbita-marco { max-width: 1180px; display: flex; align-items: center; gap: 48px; }
+  .orbita[data-pantalla="completa"] .orbita-col { flex: 1 1 0; }
+  .orbita[data-pantalla="completa"] .orbita-escena { max-width: min(100%, calc(100vh - 110px)); }
+  .orbita[data-pantalla="completa"] .orbita-astros { margin-top: 0; }
+}
+@media (max-width: 620px) {
+  .orbita { margin: 0 -6px; padding: 14px 12px 16px; }
+  .orbita-astros { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .orbita-tiempo { gap: 10px; }
+  .orbita-ficha { padding: 14px; }
+  .orbita-ficha-dato { flex: 1 1 100%; align-items: flex-start; margin-left: 0; text-align: left; }
+}
+@keyframes orbita-latido { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes orbita-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .orbita-latido, .orbita-giro { animation: none; }
+  .orbita-punto { transition: none; }
+}
+
 /* ── Landing Venus retrógrado ───────────── */
 .venus-banner { padding-top: var(--space-6); }
 .venus-banner img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--line); box-shadow: 0 0 40px var(--oro-soft); }
