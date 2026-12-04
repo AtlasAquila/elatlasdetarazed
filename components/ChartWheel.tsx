@@ -58,7 +58,7 @@ function moonPhaseName(p: number): string {
  * intersección) o una fase gibosa (unión), y en los cuartos se reduce a una
  * línea recta, dando el medio disco exacto.
  */
-function moonPhasePath(r: number, p: number): string {
+export function moonPhasePath(r: number, p: number): string {
   const theta = p * 2 * Math.PI;
   const rx = Math.abs(r * Math.cos(theta));
   const sweep1 = p < 0.5 ? 1 : 0;
