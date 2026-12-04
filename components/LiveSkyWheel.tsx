@@ -3,21 +3,22 @@
 import { IBM_Plex_Mono, IBM_Plex_Sans, Unbounded } from "next/font/google";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { moonPhasePath } from "@/components/ChartWheel";
-import { angleDiff, bodyLongitude, computeChart } from "@/lib/engine";
-import { ASPECT_LABELS, BODY_LABELS, SIGN_GLYPHS, SIGN_NAMES, degMin, formatOrb, g } from "@/lib/engine/labels";
+import { angleDiff, computeChart } from "@/lib/engine";
+import { ASPECT_LABELS, BODY_LABELS, SIGN_ELEMENT, SIGN_GLYPHS, SIGN_NAMES, degMin, formatOrb, g } from "@/lib/engine/labels";
 import type { BodyId, Chart } from "@/lib/engine/types";
 
 /**
- * El cielo en directo, como un instrumento: la Tierra en el centro y cada astro en su anillo,
- * en el grado del zodiaco donde se ve. Se recalcula en el navegador de quien lo mira, con el
- * mismo motor que /carta y sin llamadas al servidor mientras se mueve el tiempo.
+ * La rueda del cielo en directo: una rueda zodiacal como la de la carta natal (anillo de signos,
+ * cada astro en su grado y las líneas de aspectos en el centro), dentro de un panel que se maneja
+ * como un instrumento. Se recalcula en el navegador de quien la mira, con el mismo motor que
+ * /carta y sin llamadas al servidor mientras se mueve el tiempo.
  * Sin casas (dependen del lugar de cada visitante). Incluye Quirón y Lilith media.
  * Al tocar un astro se ven su posición, su velocidad y sus aspectos de ese momento.
  * La zona horaria solo cambia cómo se escribe la fecha (el instante calculado es el mismo);
  * cada visitante elige la suya y se recuerda en su navegador.
  */
 
-// Tipografías propias del instrumento. No se precargan: el navegador las pide al abrir el desplegable.
+// Tipografías propias del panel. No se precargan: el navegador las pide al abrir el desplegable.
 const fuenteMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-orbita-mono", display: "swap", preload: false });
 const fuenteTexto = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400"], variable: "--font-orbita-texto", display: "swap", preload: false });
 const fuenteTitulo = Unbounded({ subsets: ["latin"], weight: ["400"], variable: "--font-orbita-titulo", display: "swap", preload: false });
@@ -28,28 +29,22 @@ type Astro = {
   color: string;
   /** Palabras clave que acompañan al nombre en la ficha. */
   clave: string;
-  /** Tamaño del punto, en centésimas del ancho del instrumento. */
-  talla: number;
-  /** Punto hueco: no es un cuerpo, sino un punto calculado. */
-  hueco?: boolean;
 };
 
-/** De dentro afuera, en el orden de las esferas vistas desde la Tierra. */
 const ASTROS: Astro[] = [
-  { id: "moon", name: "Luna", color: "#e9eef7", clave: "Emoción y necesidades", talla: 2.7 },
-  { id: "meanLilith", name: "Lilith", color: "#b9a2e8", clave: "Lo indómito y lo negado", talla: 1.4, hueco: true },
-  { id: "mercury", name: "Mercurio", color: "#b9c2cf", clave: "Mente y palabra", talla: 1.9 },
-  { id: "venus", name: "Venus", color: "#f3d9b0", clave: "Afecto y valor", talla: 1.9 },
-  { id: "sun", name: "Sol", color: "#ffc56b", clave: "Identidad y vitalidad", talla: 3.2 },
-  { id: "mars", name: "Marte", color: "#ff6b57", clave: "Impulso y deseo", talla: 1.9 },
-  { id: "jupiter", name: "Júpiter", color: "#e0b48a", clave: "Expansión y sentido", talla: 1.9 },
-  { id: "saturn", name: "Saturno", color: "#d8c27a", clave: "Límite y madurez", talla: 1.9 },
-  { id: "chiron", name: "Quirón", color: "#8fd9a8", clave: "Herida y aprendizaje", talla: 1.4 },
-  { id: "uranus", name: "Urano", color: "#7fe3e0", clave: "Cambio y ruptura", talla: 1.9 },
-  { id: "neptune", name: "Neptuno", color: "#6f9bff", clave: "Sueño y disolución", talla: 1.9 },
-  { id: "pluto", name: "Plutón", color: "#c79bd8", clave: "Transformación profunda", talla: 1.9 },
+  { id: "sun", name: "Sol", color: "#ffc56b", clave: "Identidad y vitalidad" },
+  { id: "moon", name: "Luna", color: "#e9eef7", clave: "Emoción y necesidades" },
+  { id: "mercury", name: "Mercurio", color: "#b9c2cf", clave: "Mente y palabra" },
+  { id: "venus", name: "Venus", color: "#f3d9b0", clave: "Afecto y valor" },
+  { id: "mars", name: "Marte", color: "#ff6b57", clave: "Impulso y deseo" },
+  { id: "jupiter", name: "Júpiter", color: "#e0b48a", clave: "Expansión y sentido" },
+  { id: "saturn", name: "Saturno", color: "#d8c27a", clave: "Límite y madurez" },
+  { id: "uranus", name: "Urano", color: "#7fe3e0", clave: "Cambio y ruptura" },
+  { id: "neptune", name: "Neptuno", color: "#6f9bff", clave: "Sueño y disolución" },
+  { id: "pluto", name: "Plutón", color: "#c79bd8", clave: "Transformación profunda" },
+  { id: "chiron", name: "Quirón", color: "#8fd9a8", clave: "Herida y aprendizaje" },
+  { id: "meanLilith", name: "Lilith", color: "#b9a2e8", clave: "Lo indómito y lo negado" },
 ];
-const INDICE = new Map<string, number>(ASTROS.map((a, i) => [a.id, i]));
 
 const SPEEDS = [
   { label: "1 min", largo: "1 minuto", value: 1 / 1440 },
@@ -81,19 +76,20 @@ const CURATED_ZONES = [
 ];
 
 const DIA = 86400000;
-const MEDIO_DIA = DIA / 2;
 /** Cinco años hacia atrás y hacia delante. */
 const LIMITE = 1825;
-/** La estela de cada astro: sus últimos diez días, en veinte tramos de medio día. */
-const TRAMOS = 20;
 
-// Geometría del instrumento (unidades del viewBox, 600 × 600).
+// Geometría de la rueda (unidades del viewBox, 600 × 600), con las mismas partes que la de la carta natal.
 const C = 300;
-const R_ZODIACO_EXT = 286;
-const R_ZODIACO_INT = 258;
-const R_PRIMERO = 46;
-const R_PASO = 18;
-const radio = (i: number) => R_PRIMERO + i * R_PASO;
+const R_EXT = 290; // borde exterior del anillo de signos
+const R_INT = 248; // borde interior del anillo de signos
+const R_GLIFO = 217; // glifo del astro
+const R_GRADO = 190; // grado del astro
+const R_RETRO = 172; // marca de retrógrado
+const R_ASPECTOS = 160; // círculo de aspectos
+const R_CENTRO = 36; // centro
+/** Grados mínimos entre dos glifos, para que no se pisen. */
+const SEPARACION = 8.5;
 
 /** 0° de Aries a la izquierda; el zodiaco avanza en sentido antihorario, como en la rueda de la carta. */
 function xy(lon: number, r: number): [number, number] {
@@ -101,20 +97,55 @@ function xy(lon: number, r: number): [number, number] {
   return [C + r * Math.cos(a), C - r * Math.sin(a)];
 }
 const f1 = (v: number) => v.toFixed(1);
-const trazo = (lons: number[], r: number) =>
-  lons
-    .map((lon, k) => {
-      const [x, y] = xy(lon, r);
-      return `${k ? "L" : "M"}${f1(x)} ${f1(y)}`;
-    })
-    .join("");
 
-const DIVISIONES = Array.from({ length: 12 }, (_, i) => trazo([i * 30], R_ZODIACO_INT) + trazo([i * 30], R_ZODIACO_EXT).replace("M", "L")).join("");
-const MARCAS = Array.from({ length: 72 }, (_, i) => i * 5)
-  .filter((lon) => lon % 30 !== 0)
-  .map((lon) => trazo([lon], R_ZODIACO_INT) + trazo([lon], R_ZODIACO_INT + (lon % 10 === 0 ? 7 : 4)).replace("M", "L"))
-  .join("");
-const SIGNOS = SIGN_GLYPHS.map((glyph, i) => ({ glyph, p: xy(i * 30 + 15, 272) }));
+/** Fuego, tierra, aire y agua: un tinte muy leve en el anillo de signos. */
+const TINTE_ELEMENTO = ["rgba(255, 107, 87, 0.11)", "rgba(216, 194, 122, 0.09)", "rgba(127, 227, 224, 0.08)", "rgba(111, 155, 255, 0.12)"];
+
+const SIGNOS = SIGN_GLYPHS.map((glyph, i) => {
+  const [x1, y1] = xy(i * 30, R_EXT);
+  const [x2, y2] = xy(i * 30 + 30, R_EXT);
+  const [x3, y3] = xy(i * 30 + 30, R_INT);
+  const [x4, y4] = xy(i * 30, R_INT);
+  return {
+    glyph,
+    d: `M${f1(x1)} ${f1(y1)}A${R_EXT} ${R_EXT} 0 0 0 ${f1(x2)} ${f1(y2)}L${f1(x3)} ${f1(y3)}A${R_INT} ${R_INT} 0 0 1 ${f1(x4)} ${f1(y4)}Z`,
+    tinte: TINTE_ELEMENTO[SIGN_ELEMENT[i]],
+    p: xy(i * 30 + 15, (R_EXT + R_INT) / 2),
+  };
+});
+
+// Marcas de grados: una por grado, más largas cada 5° y cada 10°.
+const marca = (lon: number, largo: number) => {
+  const [x1, y1] = xy(lon, R_INT);
+  const [x2, y2] = xy(lon, R_INT - largo);
+  return `M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}`;
+};
+const GRADOS = Array.from({ length: 360 }, (_, lon) => lon);
+const MARCAS_1 = GRADOS.filter((lon) => lon % 5 !== 0).map((lon) => marca(lon, 3)).join("");
+const MARCAS_5 = GRADOS.filter((lon) => lon % 5 === 0 && lon % 10 !== 0).map((lon) => marca(lon, 5.5)).join("");
+const MARCAS_10 = GRADOS.filter((lon) => lon % 10 === 0).map((lon) => marca(lon, 8)).join("");
+
+/** Separa los glifos que caen demasiado juntos (igual que en la rueda de la carta). Devuelve dónde dibujar cada uno. */
+function separar(items: { id: string; lon: number }[]) {
+  const placed = [...items].sort((a, b) => a.lon - b.lon).map((b) => ({ id: b.id, display: b.lon }));
+  for (let pass = 0; pass < 20 && placed.length > 1; pass++) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i++) {
+      const a = placed[i];
+      const b = placed[(i + 1) % placed.length];
+      let gap = b.display - a.display;
+      if (i === placed.length - 1) gap += 360;
+      if (gap < SEPARACION) {
+        const push = (SEPARACION - gap) / 2;
+        a.display -= push;
+        b.display += push;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return new Map(placed.map((p) => [p.id, p.display]));
+}
 
 function zoneLabel(id: string) {
   return id === "UTC" ? "UTC" : id.replace(/_/g, " ").replace(/\//g, " / ");
@@ -134,9 +165,10 @@ function chartAt(date: Date): Chart {
   });
 }
 
+const signoDe = (lon: number) => Math.floor((((lon % 360) + 360) % 360) / 30);
 const posicion = (lon: number) => {
   const dm = degMin(lon);
-  return `${dm.d}°${dm.m}′ ${SIGN_NAMES[Math.floor(((lon % 360) + 360) % 360 / 30)]}`;
+  return `${dm.d}°${dm.m}′ ${SIGN_NAMES[signoDe(lon)]}`;
 };
 
 /** Grados por día, con signo: tres decimales para los lentos, que si no se quedarían en «0,00». */
@@ -188,7 +220,6 @@ export function LiveSkyWheel() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const escenaRef = useRef<HTMLDivElement | null>(null);
   const llegada = useRef({ hecha: false, activa: false, raf: 0 });
-  const rejilla = useRef(new Map<number, number[]>());
 
   // Al montar: el instante actual, la zona guardada (o la del dispositivo) y si hay pantalla completa.
   useEffect(() => {
@@ -230,7 +261,7 @@ export function LiveSkyWheel() {
     setLlegando(false);
   };
 
-  // La primera vez que el instrumento entra en pantalla, el cielo recorre las dos últimas semanas hasta hoy.
+  // La primera vez que la rueda entra en pantalla, el cielo recorre las dos últimas semanas hasta hoy.
   useEffect(() => {
     const el = escenaRef.current;
     const l = llegada.current;
@@ -402,68 +433,59 @@ export function LiveSkyWheel() {
 
   // ── Astros ──
   const cuerpos = new Map(chart.bodies.map((b) => [b.id as string, b]));
-  const lonDe = (id: string) => cuerpos.get(id)?.longitude ?? NaN;
+  const visibles = ASTROS.flatMap((a) => {
+    const b = cuerpos.get(a.id);
+    return b && !Number.isNaN(b.longitude) ? [{ ...a, b }] : [];
+  });
+  const sitio = separar(visibles.map((a) => ({ id: a.id, lon: a.b.longitude })));
+  const astros = visibles.map((a) => {
+    const lon = a.b.longitude;
+    const donde = sitio.get(a.id) ?? lon;
+    return {
+      ...a,
+      lon,
+      glifo: xy(donde, R_GLIFO),
+      grado: xy(donde, R_GRADO),
+      retro: xy(donde, R_RETRO),
+      borde: xy(lon, R_INT),
+      muesca: xy(lon, R_INT - 11),
+      punto: xy(lon, R_ASPECTOS),
+      dm: degMin(lon),
+      glyph: g(BODY_LABELS[a.id].glyph),
+      pos: posicion(lon),
+    };
+  });
+  const porId = new Map(astros.map((a) => [a.id as string, a]));
+  const elegido = porId.get(sel) ?? astros[0];
 
-  // La estela se apoya en una rejilla de medio día que se guarda, para no recalcularla en cada fotograma.
-  const enRejilla = (k: number) => {
-    const cache = rejilla.current;
-    let fila = cache.get(k);
-    if (!fila) {
-      if (cache.size > 6000) cache.clear();
-      const d = new Date(k * MEDIO_DIA);
-      fila = ASTROS.map((a) => bodyLongitude(a.id, d));
-      cache.set(k, fila);
-    }
-    return fila;
-  };
-  const kf = ms / MEDIO_DIA;
-  const k0 = Math.floor(kf);
-
-  const sunLon = lonDe("sun");
-  const moonLon = lonDe("moon");
-  const elongacion = (((moonLon - sunLon) % 360) + 360) % 360;
+  // ── Luna ──
+  const elongacion = ((((porId.get("moon")?.lon ?? 0) - (porId.get("sun")?.lon ?? 0)) % 360) + 360) % 360;
   const iluminada = Math.round(((1 - Math.cos((elongacion * Math.PI) / 180)) / 2) * 100);
   const fase = faseLunar(elongacion);
-  const lunaD = moonPhasePath(9, elongacion / 360);
 
-  const astros = ASTROS.flatMap((a, i) => {
-    const b = cuerpos.get(a.id);
-    if (!b || Number.isNaN(b.longitude)) return [];
-    const r = radio(i);
-    const [x, y] = xy(b.longitude, r);
-    // estela: de hace diez días a ahora, en tres tramos que se van apagando hacia atrás
-    const a0 = enRejilla(k0 - TRAMOS)[i];
-    const a1 = enRejilla(k0 - TRAMOS + 1)[i];
-    const lons = [a0 + angleDiff(a1, a0) * (kf - k0)];
-    for (let k = k0 - TRAMOS + 1; k <= k0; k++) lons.push(enRejilla(k)[i]);
-    lons.push(b.longitude);
-    const estela = lons.some(Number.isNaN) ? null : [trazo(lons.slice(0, 9), r), trazo(lons.slice(8, 16), r), trazo(lons.slice(15), r)];
-    // el glifo se coloca un poco por delante del astro, a lo largo de su propio anillo
-    const ang = ((180 + b.longitude) * Math.PI) / 180;
-    return [{ ...a, i, b, x, y, estela, dx: -Math.sin(ang), dy: -Math.cos(ang), glyph: g(BODY_LABELS[a.id].glyph), pos: posicion(b.longitude) }];
-  });
-
-  const elegido = astros.find((a) => a.id === sel) ?? astros[0];
-  const lonSel = elegido.b.longitude;
-  const [vx, vy] = xy(lonSel, R_ZODIACO_INT);
-  const s0 = Math.floor(lonSel / 30) * 30;
-  const [ax, ay] = xy(s0, R_ZODIACO_INT);
-  const [bx, by] = xy(s0, R_ZODIACO_EXT);
-  const [cx, cy] = xy(s0 + 30, R_ZODIACO_EXT);
-  const [dx, dy] = xy(s0 + 30, R_ZODIACO_INT);
-  const sector = `M${f1(ax)} ${f1(ay)}L${f1(bx)} ${f1(by)}A${R_ZODIACO_EXT} ${R_ZODIACO_EXT} 0 0 0 ${f1(cx)} ${f1(cy)}L${f1(dx)} ${f1(dy)}A${R_ZODIACO_INT} ${R_ZODIACO_INT} 0 0 1 ${f1(ax)} ${f1(ay)}Z`;
-
+  // ── Aspectos: todos en el centro de la rueda (los del astro elegido, resaltados) y la lista de la ficha ──
+  const lineas = chart.aspects
+    .flatMap((asp) => {
+      const p = porId.get(asp.a);
+      const q = porId.get(asp.b);
+      if (!p || !q || asp.type === "conjunction") return [];
+      const mio = p.id === elegido.id || q.id === elegido.id;
+      return [{ key: `${asp.a}-${asp.b}`, p: p.punto, q: q.punto, color: COLOR_ASPECTO[ASPECT_LABELS[asp.type].nature], cerrado: asp.orb < 2, sextil: asp.type === "sextile", mio }];
+    })
+    .sort((a, b) => Number(a.mio) - Number(b.mio));
   const aspectos = chart.aspects.flatMap((asp) => {
     if (asp.a !== elegido.id && asp.b !== elegido.id) return [];
-    const otro = astros.find((a) => a.id === (asp.a === elegido.id ? asp.b : asp.a));
+    const otro = porId.get(asp.a === elegido.id ? asp.b : asp.a);
     if (!otro) return [];
     const info = ASPECT_LABELS[asp.type];
-    return [{ otro, info, color: COLOR_ASPECTO[info.nature], orb: asp.orb, applying: asp.applying, sextil: asp.type === "sextile" }];
+    return [{ otro, info, color: COLOR_ASPECTO[info.nature], orb: asp.orb, applying: asp.applying }];
   });
 
   const v = elegido.b.speed;
   const esLuminar = elegido.id === "sun" || elegido.id === "moon";
   const estado = esLuminar ? velocidad(v) : elegido.id === "meanLilith" ? `Apogeo lunar medio · ${velocidad(v)}` : `${elegido.b.retrograde ? "Retrógrado" : "Directo"} · ${velocidad(v)}`;
+  const signoElegido = signoDe(elegido.lon);
+  const [ox, oy] = xy(elegido.lon, R_CENTRO);
 
   const paso = SPEEDS.find((s) => s.value === speed) ?? SPEEDS[3];
   const mover = (dias: number) => {
@@ -490,7 +512,7 @@ export function LiveSkyWheel() {
             <span className="orbita-luna">
               <svg viewBox="-10 -10 20 20" aria-hidden="true">
                 <circle r={9} fill="none" stroke="#e9eef7" strokeOpacity={0.4} />
-                <path d={lunaD} fill="#e9eef7" />
+                <path d={moonPhasePath(9, elongacion / 360)} fill="#e9eef7" />
               </svg>
               <span>
                 {fase} · {iluminada} %
@@ -498,85 +520,101 @@ export function LiveSkyWheel() {
             </span>
           </div>
 
-          <div ref={escenaRef} className="orbita-escena" role="group" aria-label="El cielo visto desde la Tierra: cada astro en su anillo y en su grado del zodiaco">
+          <div ref={escenaRef} className="orbita-escena" role="group" aria-label="Rueda zodiacal: cada astro en el grado del signo donde está">
             <svg viewBox="0 0 600 600" aria-hidden="true">
-              <circle className="orbita-giro" cx={C} cy={C} r={295} fill="none" stroke="#ffc56b" strokeWidth={1.5} strokeDasharray="1 11" strokeOpacity={0.6} />
-              <circle cx={C} cy={C} r={R_ZODIACO_EXT} fill="none" stroke="#e9eef7" strokeOpacity={0.38} />
-              <circle cx={C} cy={C} r={R_ZODIACO_INT} fill="none" stroke="#e9eef7" strokeOpacity={0.2} />
-              <path d={DIVISIONES} fill="none" stroke="#e9eef7" strokeOpacity={0.3} />
-              <path d={MARCAS} fill="none" stroke="#e9eef7" strokeOpacity={0.22} />
-              <path d="M42 300H264M336 300H558M300 42V264M300 336V558" fill="none" stroke="#e9eef7" strokeOpacity={0.06} />
-              <g className="wheel-glyph" fill="#9aa4b6" fontSize={14} textAnchor="middle" dominantBaseline="central">
-                {SIGNOS.map((s) => (
-                  <text key={s.glyph} x={f1(s.p[0])} y={f1(s.p[1])}>
+              <circle className="orbita-giro" cx={C} cy={C} r={296.5} fill="none" stroke="#ffc56b" strokeWidth={1.2} strokeDasharray="1 11" strokeOpacity={0.55} />
+
+              {/* Anillo de signos */}
+              {SIGNOS.map((s, i) => (
+                <path key={s.glyph} d={s.d} fill={i === signoElegido ? "rgba(255, 197, 107, 0.2)" : s.tinte} stroke="#e9eef7" strokeWidth={0.8} strokeOpacity={0.3} />
+              ))}
+              <g className="wheel-glyph" fontSize={21} textAnchor="middle" dominantBaseline="central">
+                {SIGNOS.map((s, i) => (
+                  <text key={s.glyph} x={f1(s.p[0])} y={f1(s.p[1])} fill={i === signoElegido ? "#ffc56b" : "#c3cbd9"}>
                     {g(s.glyph)}
                   </text>
                 ))}
               </g>
-              <g fill="none">
-                {ASTROS.map((a, i) =>
-                  a.id === "sun" ? (
-                    <circle key={a.id} cx={C} cy={C} r={radio(i)} stroke="#ffc56b" strokeOpacity={0.4} strokeDasharray="2 5" />
-                  ) : (
-                    <circle key={a.id} cx={C} cy={C} r={radio(i)} stroke="#e9eef7" strokeOpacity={0.11} />
-                  ),
-                )}
+              <g fill="none" stroke="#e9eef7">
+                <path d={MARCAS_1} strokeWidth={0.5} strokeOpacity={0.45} />
+                <path d={MARCAS_5} strokeWidth={0.8} strokeOpacity={0.6} />
+                <path d={MARCAS_10} strokeWidth={0.8} strokeOpacity={0.75} />
+                <circle cx={C} cy={C} r={R_EXT} strokeWidth={1.6} strokeOpacity={0.6} />
+                <circle cx={C} cy={C} r={R_INT} strokeOpacity={0.5} />
               </g>
-              <path d={sector} fill="#ffc56b" fillOpacity={0.16} />
-              <line x1={C} y1={C} x2={f1(vx)} y2={f1(vy)} stroke="#ffc56b" strokeDasharray="3 5" strokeOpacity={0.85} />
+
+              {/* Círculo de aspectos */}
+              <circle cx={C} cy={C} r={R_ASPECTOS} fill="rgba(5, 7, 12, 0.55)" stroke="#e9eef7" strokeWidth={0.8} strokeOpacity={0.35} />
               <g fill="none" strokeLinecap="round">
-                {aspectos.map((asp) => (
+                {lineas.map((l) => (
                   <line
-                    key={asp.otro.id}
-                    x1={f1(elegido.x)}
-                    y1={f1(elegido.y)}
-                    x2={f1(asp.otro.x)}
-                    y2={f1(asp.otro.y)}
-                    stroke={asp.color}
-                    strokeWidth={asp.orb < 2 ? 1.6 : 1}
-                    strokeOpacity={asp.orb < 2 ? 0.9 : 0.55}
-                    strokeDasharray={asp.sextil ? "5 4" : undefined}
+                    key={l.key}
+                    x1={f1(l.p[0])}
+                    y1={f1(l.p[1])}
+                    x2={f1(l.q[0])}
+                    y2={f1(l.q[1])}
+                    stroke={l.color}
+                    strokeWidth={l.mio ? (l.cerrado ? 2 : 1.4) : 1}
+                    strokeOpacity={l.mio ? 0.95 : l.cerrado ? 0.4 : 0.24}
+                    strokeDasharray={l.sextil ? "5 4" : undefined}
                   />
                 ))}
               </g>
-              <g fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                {astros.map(
-                  (a) =>
-                    a.estela && (
-                      <g key={a.id} stroke={a.color}>
-                        <path d={a.estela[0]} strokeOpacity={0.14} />
-                        <path d={a.estela[1]} strokeOpacity={0.3} />
-                        <path d={a.estela[2]} strokeOpacity={0.55} />
+              <line x1={f1(ox)} y1={f1(oy)} x2={f1(elegido.punto[0])} y2={f1(elegido.punto[1])} stroke="#ffc56b" strokeDasharray="3 5" strokeOpacity={0.8} />
+              <circle cx={C} cy={C} r={R_CENTRO} fill="#05070c" stroke="#e9eef7" strokeWidth={0.8} strokeOpacity={0.35} />
+              <circle cx={C} cy={C} r={8} fill="none" stroke="#6f9bff" strokeOpacity={0.6} />
+              <circle cx={C} cy={C} r={3} fill="#6f9bff" />
+
+              {/* Astros */}
+              {astros.map((a) => {
+                const on = a.id === elegido.id;
+                return (
+                  <g key={a.id}>
+                    <line x1={f1(a.borde[0])} y1={f1(a.borde[1])} x2={f1(a.muesca[0])} y2={f1(a.muesca[1])} stroke="#ffc56b" strokeWidth={on ? 2.4 : 1.5} />
+                    <line x1={f1(a.muesca[0])} y1={f1(a.muesca[1])} x2={f1(a.glifo[0])} y2={f1(a.glifo[1])} stroke="#e9eef7" strokeWidth={0.6} strokeOpacity={0.45} />
+                    <circle cx={f1(a.punto[0])} cy={f1(a.punto[1])} r={on ? 3.4 : 2.3} fill={a.color} />
+                    <circle cx={f1(a.glifo[0])} cy={f1(a.glifo[1])} r={14.5} fill="#05070c" />
+                    {on && (
+                      <>
+                        <circle cx={f1(a.glifo[0])} cy={f1(a.glifo[1])} r={21} fill="rgba(255, 197, 107, 0.12)" />
+                        <circle cx={f1(a.glifo[0])} cy={f1(a.glifo[1])} r={16.5} fill="#05070c" stroke="#ffc56b" strokeWidth={1.4} />
+                      </>
+                    )}
+                    {a.id === "moon" ? (
+                      <g transform={`translate(${f1(a.glifo[0])} ${f1(a.glifo[1])})`}>
+                        <path d={moonPhasePath(8.5, elongacion / 360)} fill="#e9eef7" />
+                        <circle r={8.5} fill="none" stroke="#e9eef7" strokeOpacity={0.8} />
                       </g>
-                    ),
-                )}
-              </g>
-              <circle cx={C} cy={C} r={9} fill="none" stroke="#6f9bff" strokeOpacity={0.6} />
-              <circle cx={C} cy={C} r={3.4} fill="#6f9bff" />
+                    ) : (
+                      <text className="wheel-glyph" x={f1(a.glifo[0])} y={f1(a.glifo[1])} fontSize={a.id === "sun" ? 24 : 22} fill={a.color} textAnchor="middle" dominantBaseline="central">
+                        {a.glyph}
+                      </text>
+                    )}
+                    <text className="orbita-cifra" x={f1(a.grado[0])} y={f1(a.grado[1])} fontSize={14} fill={on ? "#ffc56b" : "#e9eef7"} textAnchor="middle" dominantBaseline="central">
+                      {a.dm.d}
+                      <tspan fontSize={9.5} dy={-5} fill="#9aa4b6">
+                        {a.dm.m}
+                      </tspan>
+                    </text>
+                    {a.b.retrograde && (
+                      <text x={f1(a.retro[0])} y={f1(a.retro[1])} fontSize={11.5} fill="#ff8a7a" textAnchor="middle" dominantBaseline="central">
+                        ℞
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
             </svg>
             {astros.map((a) => (
               <button
                 key={a.id}
                 type="button"
                 className="orbita-astro"
-                style={{ left: `${(a.x / 6).toFixed(2)}%`, top: `${(a.y / 6).toFixed(2)}%`, "--c": a.color, "--t": a.talla, "--dx": a.dx.toFixed(3), "--dy": a.dy.toFixed(3) } as CSSProperties}
+                style={{ left: `${(a.glifo[0] / 6).toFixed(2)}%`, top: `${(a.glifo[1] / 6).toFixed(2)}%` }}
                 onClick={() => setSel(a.id)}
                 aria-pressed={a.id === elegido.id}
                 aria-label={`${a.name}, ${a.pos}${a.id === "moon" ? `, ${fase.toLowerCase()}` : ""}${a.b.retrograde ? ", retrógrado" : ""}`}
-              >
-                {a.id === "moon" ? (
-                  <svg className="orbita-punto" viewBox="-10 -10 20 20" aria-hidden="true">
-                    <circle r={9.5} fill="#05070c" />
-                    <path d={lunaD} fill="#e9eef7" />
-                    <circle r={9} fill="none" stroke="#e9eef7" strokeOpacity={0.7} />
-                  </svg>
-                ) : (
-                  <span className="orbita-punto" data-hueco={a.hueco ? "" : undefined} />
-                )}
-                <span className="orbita-glifo glyph-font" aria-hidden="true">
-                  {a.glyph}
-                </span>
-              </button>
+              />
             ))}
           </div>
         </div>
@@ -588,7 +626,7 @@ export function LiveSkyWheel() {
                 {a.glyph}
                 {a.b.retrograde && (
                   <span className="orbita-chip-retro" aria-hidden="true">
-                    R
+                    ℞
                   </span>
                 )}
               </button>
@@ -713,7 +751,7 @@ export function LiveSkyWheel() {
             )}
           </div>
 
-          <p className="orbita-nota">La Tierra está en el centro. Cada astro ocupa su anillo, en el grado del zodiaco donde se ve desde aquí, y su estela marca los últimos diez días. Toca un astro para ver su posición y sus aspectos.</p>
+          <p className="orbita-nota">Cada astro está en el grado del signo donde se ve ahora desde la Tierra, y las líneas del centro son los aspectos entre ellos. Toca un astro para ver su posición y sus aspectos.</p>
         </div>
       </div>
     </div>

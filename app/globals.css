@@ -784,27 +784,20 @@ td .sym { color: var(--oro); font-size: 22px; font-variant-emoji: text; }
 .orbita-luna { display: inline-flex; align-items: center; gap: 8px; }
 .orbita-luna svg { flex: none; width: 18px; height: 18px; display: block; }
 
-.orbita-escena { position: relative; width: 100%; max-width: 500px; margin: 14px auto 0; aspect-ratio: 1 / 1; container-type: inline-size; background: radial-gradient(closest-side, rgba(111, 155, 255, 0.1), rgba(111, 155, 255, 0) 72%); }
+.orbita-escena { position: relative; width: 100%; max-width: 560px; margin: 14px auto 0; aspect-ratio: 1 / 1; container-type: inline-size; background: radial-gradient(closest-side, rgba(111, 155, 255, 0.1), rgba(111, 155, 255, 0) 72%); }
 .orbita-escena > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; display: block; }
 .orbita-giro { transform-box: fill-box; transform-origin: center; animation: orbita-giro 240s linear infinite; }
-.orbita-astro { position: absolute; width: 36px; height: 36px; width: clamp(28px, 8cqw, 44px); height: clamp(28px, 8cqw, 44px); padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
+.orbita-cifra { font-family: var(--o-mono); font-variant-numeric: tabular-nums; }
+/* Botón invisible sobre el glifo de cada astro: lo dibuja el SVG, lo pulsa este. */
+.orbita-astro { position: absolute; width: 34px; height: 34px; width: clamp(26px, 7.4cqw, 42px); height: clamp(26px, 7.4cqw, 42px); padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); transition: box-shadow 0.15s; }
+.orbita-astro:hover { box-shadow: inset 0 0 0 1px rgba(233, 238, 247, 0.55); }
 .orbita-astro[aria-pressed="true"] { z-index: 1; }
-.orbita-punto { flex: none; display: block; width: calc(var(--t) * 5px); height: calc(var(--t) * 5px); width: clamp(calc(var(--t) * 3.6px), calc(var(--t) * 1cqw), calc(var(--t) * 6px)); height: clamp(calc(var(--t) * 3.6px), calc(var(--t) * 1cqw), calc(var(--t) * 6px)); border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); transition: transform 0.15s; }
-.orbita-punto[data-hueco] { background: var(--o-fondo); border: 1.5px solid var(--c); }
-svg.orbita-punto { background: transparent; }
-.orbita-astro:hover .orbita-punto { transform: scale(1.3); }
-.orbita-astro[aria-pressed="true"] .orbita-punto { box-shadow: 0 0 0 5px rgba(255, 197, 107, 0.25), 0 0 26px 4px var(--c); }
-.orbita-glifo { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--dx) * 14px), calc(-50% + var(--dy) * 14px)); font-size: 13px; line-height: 1; color: #c9d1de; text-shadow: 0 0 5px var(--o-fondo), 0 0 5px var(--o-fondo); pointer-events: none; }
-@supports (width: 1cqw) {
-  .orbita-glifo { transform: translate(calc(-50% + var(--dx) * 3.1cqw), calc(-50% + var(--dy) * 3.1cqw)); font-size: clamp(10px, 2.7cqw, 14px); }
-}
-.orbita-astro[aria-pressed="true"] .orbita-glifo { color: var(--o-senal); }
 
 .orbita-astros { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
 .orbita-chip { position: relative; height: 44px; padding: 0; border: 1px solid var(--o-borde); background: transparent; color: var(--c); font-size: 18px; line-height: 1; transition: background 0.15s, border-color 0.15s; }
 .orbita-chip:hover { border-color: rgba(233, 238, 247, 0.5); }
 .orbita-chip[aria-pressed="true"] { border-color: var(--o-senal); background: rgba(255, 197, 107, 0.12); }
-.orbita-chip-retro { position: absolute; right: 3px; top: 3px; font-family: var(--o-mono); font-size: 9px; line-height: 1; color: var(--o-retro); }
+.orbita-chip-retro { position: absolute; right: 3px; top: 3px; font-size: 10px; line-height: 1; color: var(--o-retro); }
 
 .orbita-tiempo { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .orbita-tiempo input[type="range"] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--o-senal); cursor: pointer; }
@@ -852,6 +845,7 @@ svg.orbita-punto { background: transparent; }
 }
 @media (max-width: 620px) {
   .orbita { margin: 0 -6px; padding: 14px 12px 16px; }
+  .orbita-escena { width: calc(100% + 16px); max-width: none; margin: 12px -8px 0; }
   .orbita-astros { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .orbita-tiempo { gap: 10px; }
   .orbita-ficha { padding: 14px; }
@@ -861,7 +855,6 @@ svg.orbita-punto { background: transparent; }
 @keyframes orbita-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .orbita-latido, .orbita-giro { animation: none; }
-  .orbita-punto { transition: none; }
 }
 
 /* ── Landing Venus retrógrado ───────────── */
