@@ -14,6 +14,9 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
+/** «Días anteriores» y «Clima de la semana» quedan ocultos de momento (probablemente se eliminen). */
+const MOSTRAR_ARCHIVO = false;
+
 export default async function ClimaAstralPage() {
   const [posts, days] = await Promise.all([getPublishedPosts(50), getRecentClimaDiario(15)]);
   const [today, ...earlier] = days;
@@ -30,7 +33,7 @@ export default async function ClimaAstralPage() {
             </div>
           </details>
         )}
-        {earlier.length > 0 && (
+        {MOSTRAR_ARCHIVO && earlier.length > 0 && (
           <details className="rueda-desplegable">
             <summary>Días anteriores</summary>
             <div className="rueda-desplegable-cuerpo">
@@ -46,21 +49,23 @@ export default async function ClimaAstralPage() {
           </details>
         )}
 
-        <details className="rueda-desplegable semana-desplegable">
-          <summary>Clima de la semana</summary>
-          <div className="rueda-desplegable-cuerpo">
-            <div className="post-list">
-              {posts.length === 0 && <p className="muted">Todavía no hay entradas. Vuelve pronto.</p>}
-              {posts.map((p) => (
-                <Link key={p.id} href={`/clima-astral/${p.slug}`} className="post-item">
-                  <span className="date">{postDateLabel(p)}</span>
-                  <h3 style={{ marginTop: 6 }}>{p.title}</h3>
-                  {p.excerpt && <p className="muted" style={{ marginBottom: 0 }}>{p.excerpt}</p>}
-                </Link>
-              ))}
+        {MOSTRAR_ARCHIVO && (
+          <details className="rueda-desplegable semana-desplegable">
+            <summary>Clima de la semana</summary>
+            <div className="rueda-desplegable-cuerpo">
+              <div className="post-list">
+                {posts.length === 0 && <p className="muted">Todavía no hay entradas. Vuelve pronto.</p>}
+                {posts.map((p) => (
+                  <Link key={p.id} href={`/clima-astral/${p.slug}`} className="post-item">
+                    <span className="date">{postDateLabel(p)}</span>
+                    <h3 style={{ marginTop: 6 }}>{p.title}</h3>
+                    {p.excerpt && <p className="muted" style={{ marginBottom: 0 }}>{p.excerpt}</p>}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </details>
+          </details>
+        )}
 
         <details className="rueda-desplegable">
           <summary>Ciclo lunar</summary>
